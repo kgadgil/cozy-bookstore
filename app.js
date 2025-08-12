@@ -24,7 +24,7 @@ const supportsDialog = typeof HTMLDialogElement === 'function' && 'showModal' in
 export const state = {
   inventory: [],
   bookmarks: 0,
-  idleIntervalSec: 20,
+  idleIntervalSec: 3600,
   query: '',
   rarityFilter: 'all',
   sortKey: 'time',
