@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cozy Book Collector</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#d6b37d">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>📚 Cozy Book Collector</h1>
+    <div class="actions">
+      <button id="installBtn">Install</button>
+      <button id="shareBtn">Share My Library</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="library card">
+      <div class="card-head">
+        <h2 id="libraryTitle">My Library</h2>
+        <div class="hint"><span id="intervalHint"></span></div>
+      </div>
+      <div id="shelves">
+        <div class="shelf"><div class="spines" id="shelf0"></div></div>
+        <div class="shelf"><div class="spines" id="shelf1"></div></div>
+        <div class="shelf"><div class="spines" id="shelf2"></div></div>
+      </div>
+      <p id="emptyMsg" class="muted" style="display:none">No books match your filters yet. A delivery will arrive soon ✨</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Collection</h2>
+        <div class="filters">
+          <select id="rarityFilter">
+            <option value="all">All</option>
+            <option value="rare">Rare</option>
+            <option value="legendary">Legendary</option>
+            <option value="seasonal">Seasonal</option>
+          </select>
+          <select id="sortKey">
+            <option value="time">Newest</option>
+            <option value="title">Title</option>
+            <option value="rarity">Rarity</option>
+          </select>
+          <input id="query" placeholder="Search title/author" />
+        </div>
+      </div>
+      <ul id="collection" class="list"></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>How it works</h2></div>
+      <ul class="muted">
+        <li>New books arrive automatically every <b id="effectiveInterval"></b> seconds (faster with boosts).</li>
+        <li>Close the tab and come back later — you’ll get <b>offline catch-up</b>.</li>
+        <li>Use filters and search to organize your shelves.</li>
+      </ul>
+      <button id="forceBtn" class="ghost">⚡ Force Delivery</button>
+      <button id="resetBtn" class="ghost">Reset</button>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Diagnostics</h2></div>
+      <ul id="tests" class="muted"></ul>
+      <p class="muted small">Service worker requires HTTPS (or localhost). If opened as a local file, install banners won't appear.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="stats"></span>
+  </footer>
+
+  <dialog id="bookDialog">
+    <div class="dialog-content">
+      <div class="rarity-badge" id="dlgRarity"></div>
+      <h3 id="dlgTitle"></h3>
+      <p class="muted" id="dlgMeta"></p>
+      <p id="dlgFlavor"></p>
+      <p id="dlgBoost" class="boost"></p>
+      <button id="dlgClose">Close</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
