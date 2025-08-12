@@ -19,6 +19,9 @@
     </div>
   </header>
 
+  <!-- NEW: Happening Now banner -->
+  <div id="nowBanner" class="now-banner" style="display:none"></div>
+
   <main>
     <section class="library card">
       <div class="card-head">
@@ -66,7 +69,7 @@
       <ul class="muted">
         <li>New books arrive automatically every <b id="effectiveInterval"></b> seconds (faster with boosts).</li>
         <li>Close the tab and come back later — you’ll get <b>offline catch-up</b>.</li>
-        <li>Spend <b>bookmarks</b> on <b>upgrades</b> or use them to <b>Force Delivery</b> (10 bookmarks) — or solve a mini sudoku instead.</li>
+        <li>Spend <b>bookmarks</b> on <b>upgrades</b> or use them to <b>Force Delivery</b> (10 bookmarks) — or solve a quick math problem.</li>
       </ul>
       <div class="actions-row">
         <button id="forceBtn" class="button">⚡ Force Delivery</button>
@@ -78,21 +81,15 @@
       <div class="card-head"><h2>Room Upgrades</h2></div>
       <ul class="upgrade-list">
         <li>
-          <div>
-            <b>Reading Nook</b> — cozy chair & candle. <span class="muted">Speeds deliveries by 5%.</span>
-          </div>
+          <div><b>Reading Nook</b> — cozy chair & candle. <span class="muted">Speeds deliveries by 5%.</span></div>
           <button id="upgradeNook" class="button" data-cost="50">Buy (50 📑)</button>
         </li>
         <li>
-          <div>
-            <b>Rare Vault</b> — special shelf for rarities. <span class="muted">+5% rare chance.</span>
-          </div>
+          <div><b>Rare Vault</b> — special shelf for rarities. <span class="muted">+5% rare chance.</span></div>
           <button id="upgradeVault" class="button" data-cost="80">Buy (80 📑)</button>
         </li>
         <li>
-          <div>
-            <b>Scout Boots</b> — your scout walks faster. <span class="muted">Speeds deliveries by 10%.</span>
-          </div>
+          <div><b>Scout Boots</b> — your scout walks faster. <span class="muted">Speeds deliveries by 10%.</span></div>
           <button id="upgradeBoots" class="button" data-cost="120">Buy (120 📑)</button>
         </li>
       </ul>
@@ -103,32 +100,21 @@
     <span id="stats"></span>
   </footer>
 
-  <!-- Sudoku Choice Modal -->
+  <!-- Force Delivery Modal (kept for rich UI if browser supports <dialog>) -->
   <dialog id="forceDialog">
     <div class="dialog-content">
       <h3>Force Delivery</h3>
       <p class="muted">Choose how to unlock a quick delivery:</p>
       <div class="actions-row">
         <button id="payBookmarks" class="button">Pay 10 📑</button>
-        <button id="playSudoku" class="button">Solve Mini Sudoku</button>
+        <button id="playMath" class="button">Solve Quick Math</button>
         <button id="forceClose" class="ghost">Cancel</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Mini Sudoku (4×4) Modal -->
-  <dialog id="sudokuDialog">
-    <div class="dialog-content">
-      <h3>Mini Sudoku (4×4)</h3>
-      <p class="muted">Fill 1–4 so each row/column has all numbers exactly once.</p>
-      <div id="sudokuGrid" class="sudoku-grid"></div>
-      <div class="actions-row">
-        <button id="checkSudoku" class="button">Check</button>
-        <button id="cancelSudoku" class="ghost">Cancel</button>
-      </div>
-      <p id="sudokuMsg" class="muted small"></p>
-    </div>
-  </dialog>
+  <!-- Toast host -->
+  <div id="toastHost" class="toasts" aria-live="polite" aria-atomic="true"></div>
 
   <script src="app.js"></script>
 </body>

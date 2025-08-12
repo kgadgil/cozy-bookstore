@@ -13,3 +13,5 @@ And a little blue cat. teehee.
 Not too sure about the "Beach Reads" thing that shows up. Going to think through the different drops that happen, i guess that will be done in conjunction with the catalog development. 
 
 Should I save my conversation with chatgpt as well? some gold there. 
+
+added a little toast. lol. will add coffee.

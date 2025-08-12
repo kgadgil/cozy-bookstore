@@ -1,13 +1,13 @@
-// Cozy Book Collector — Vanilla JS with Espresso Dark Mode, Bookmarks, Upgrades, Events, Sudoku
+// Cozy Book Collector — Toasts + Quick Math + Live “Happening Now” banner
 const STORAGE_KEYS = { inv: 'cbc.inv.v2', lastSeen: 'cbc.last.v1', bm: 'cbc.bookmarks.v1', up: 'cbc.upgrades.v1', theme: 'cbc.theme.v1' };
 
 const RARITY_WEIGHT_BASE = { common: 60, uncommon: 25, rare: 10, legendary: 3, seasonal: 2 };
 const RARITY_LABEL = { common:'Common', uncommon:'Uncommon', rare:'Rare', legendary:'Legendary', seasonal:'Seasonal' };
 const SPINE_COLORS = { common:'var(--c-common)', uncommon:'var(--c-uncommon)', rare:'var(--c-rare)', legendary:'var(--c-legendary)', seasonal:'var(--c-seasonal)' };
 
-const AUTO_CONVERT_DUPES = true; // ✅ auto-convert duplicates into bookmarks
+const AUTO_CONVERT_DUPES = true; // duplicates → bookmarks
 
-// Seasonal events (local dates)
+// Seasonal events (always-on seasonal category boosts)
 const EVENTS = [
   { name: 'Spooky Season',    from: m=>({m:9,d:1}),  to: m=>({m:9,d:31}), seasonalBoost: 3 }, // Oct
   { name: 'Beach Reads',      from: m=>({m:5,d:1}),  to: m=>({m:7,d:31}), seasonalBoost: 2 }, // Jun–Aug
@@ -15,6 +15,25 @@ const EVENTS = [
   { name: 'Independence Day', exact: {m:6,d:4}, seasonalBoost: 4 },                            // Jul 4
   { name: 'Juneteenth',       exact: {m:5,d:19}, seasonalBoost: 4 },                           // Jun 19
 ];
+
+// “Happening Now” pop-up events (short windows)
+// - Book Fair: 1 hour on Fridays at a deterministic pseudo-random hour (per week)
+// - Second-Hand Bookstore Trip: Sundays 10–11am
+function getHappeningNow(date = new Date()){
+  const day = date.getDay(); // 0=Sun
+  const hour = date.getHours();
+
+  // Book Fair: Friday only (day=5)
+  if (day === 5) {
+    const weekSeed = getISOWeekSeed(date);
+    const fairHour = weekSeed % 24; // deterministic hour this Friday
+    if (hour === fairHour) return 'Book Fair';
+  }
+  // Second-Hand Bookstore Trip: Sunday 10–11
+  if (day === 0 && hour === 10) return 'Second-Hand Bookstore Trip';
+
+  return null;
+}
 
 // Small starter catalog
 const CATALOG = [
@@ -41,8 +60,20 @@ let state = {
   theme: 'auto', // 'auto' | 'light' | 'dark'
 };
 
-function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+// ------ Toasts ------
+function showToast(msg){
+  const host = document.getElementById('toastHost');
+  if (!host) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = `🍞 ${msg}`;
+  host.appendChild(el);
+  // remove after animation
+  setTimeout(()=> { el.remove(); }, 2400);
+}
 
+// ------ Helpers ------
+function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
 function rarityWeight(rarity){
   let w = RARITY_WEIGHT_BASE[rarity];
   if (rarity === 'rare' && state.upgrades.vault) w *= 1.05;
@@ -57,7 +88,6 @@ function weightedPick(items) {
   for (let i=0;i<items.length;i++){ r -= weights[i]; if (r<=0) return items[i]; }
   return items[items.length-1];
 }
-
 function encodeInventory(inv){
   const slim = inv.map(({title,author,rarity,flavor,boost,seasonalTag,discoveredAt})=>({title,author,rarity,flavor,boost,seasonalTag,discoveredAt}));
   const json = JSON.stringify(slim);
@@ -71,7 +101,17 @@ function decodeInventory(b64){
   }catch{ return null; }
 }
 function getParam(name){ return new URL(location.href).searchParams.get(name); }
+function getISOWeekSeed(d){
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = (date.getUTCDay() + 6) % 7; // 0=Mon
+  date.setUTCDate(date.getUTCDate() - dayNum + 3); // Thu of this week
+  const firstThu = new Date(Date.UTC(date.getUTCFullYear(),0,4));
+  const diff = date - firstThu;
+  const week = 1 + Math.round(diff / 604800000); // ms in week
+  return d.getFullYear() * 100 + week;
+}
 
+// Storage & theme
 function load() {
   try { const raw = localStorage.getItem(STORAGE_KEYS.inv); state.inventory = raw ? JSON.parse(raw) : []; } catch { state.inventory = []; }
   try { const bm = localStorage.getItem(STORAGE_KEYS.bm); state.bookmarks = bm ? Number(bm) : 0; } catch { state.bookmarks = 0; }
@@ -86,6 +126,7 @@ function save() {
   localStorage.setItem(STORAGE_KEYS.theme, state.theme);
 }
 
+// Books & economy
 function spawnBook(){
   const pick = weightedPick(CATALOG);
   return { ...pick, id: uid(), discoveredAt: Date.now() };
@@ -93,8 +134,10 @@ function spawnBook(){
 function grantBookmarksFor(book){
   const per = { common:1, uncommon:2, rare:5, legendary:10, seasonal:3 }[book.rarity] || 1;
   state.bookmarks += per;
+  showToast(`+${per} bookmarks`);
 }
 
+// Pace
 function boostPct(){ return state.inventory.reduce((s,b)=>s+(b.boost||0),0); }
 function speedMultiplier(){
   let mult = 1;
@@ -104,6 +147,7 @@ function speedMultiplier(){
 }
 function effectiveInterval(){ return Math.round(state.idleIntervalSec * speedMultiplier() * Math.max(.25, 1 - boostPct()/100)); }
 
+// Render
 function render(){
   const source = state.viewingShare || state.inventory;
   let list = source.slice();
@@ -119,12 +163,15 @@ function render(){
     list.sort((a,b)=> order.indexOf(a.rarity) - order.indexOf(b.rarity));
   }
 
+  // seasonal badge (long-running category)
   const ev = getActiveEvent();
   const eventBadge = document.getElementById('eventBadge');
-  if (eventBadge){
-    if (ev) { eventBadge.style.display = 'inline-block'; eventBadge.textContent = ev.name; }
-    else { eventBadge.style.display = 'none'; }
-  }
+  if (eventBadge) { eventBadge.style.display = ev ? 'inline-block' : 'none'; if (ev) eventBadge.textContent = ev.name; }
+
+  // HAPPENING NOW banner (short windows)
+  const live = getHappeningNow();
+  const nowBanner = document.getElementById('nowBanner');
+  if (nowBanner) { nowBanner.style.display = live ? 'block' : 'none'; if (live) nowBanner.textContent = `Happening Now: ${live}`; }
 
   const titleEl = document.getElementById('libraryTitle');
   if (titleEl) titleEl.textContent = state.viewingShare ? "Shared Library" : "My Library";
@@ -198,12 +245,15 @@ function setUpgradeButton(id, key, cost){
       if (state.bookmarks >= cost){
         state.bookmarks -= cost;
         state.upgrades[key] = true;
+        showToast(`Purchased ${prettyUpgradeName(key)}!`);
         save(); render(); startTimers();
       }
     };
   }
 }
+function prettyUpgradeName(k){ return k==='nook'?'Reading Nook':k==='vault'?'Rare Vault':'Scout Boots'; }
 
+// Book dialog (alerts on browsers without <dialog>)
 function openBookDialog(b){
   const dlg = document.getElementById('bookDialog');
   if (!dlg || !supportsDialog){
@@ -223,24 +273,23 @@ if (dlgCloseBtn) dlgCloseBtn.onclick = ()=> {
   if (dlg && dlg.close) dlg.close();
 };
 
+// Timers
 function startTimers(){
   if (state.viewingShare) return;
   if (state.timer) clearInterval(state.timer);
   state.timer = setInterval(()=>{
     const b = spawnBook();
     if (AUTO_CONVERT_DUPES && state.inventory.some(x => x.title === b.title)){
-      // convert duplicate into bookmarks
-      grantBookmarksFor(b);
+      grantBookmarksFor(b); // toast inside
     } else {
       state.inventory.unshift(b);
-      grantBookmarksFor(b);
+      grantBookmarksFor(b); // toast inside
       state.inventory = state.inventory.slice(0, 500);
     }
     localStorage.setItem(STORAGE_KEYS.lastSeen, String(Date.now()));
     save(); render();
   }, effectiveInterval()*1000);
 }
-
 function offlineCatchup(){
   if (state.viewingShare) return;
   const now = Date.now();
@@ -262,45 +311,35 @@ function offlineCatchup(){
   localStorage.setItem(STORAGE_KEYS.lastSeen, String(now));
 }
 
-// Force Delivery: pay or sudoku, with dialog fallback
+// Force Delivery: 10 bookmarks OR quick math
 function setupForceDelivery(){
   const forceBtn = document.getElementById('forceBtn');
   if (!forceBtn) return;
 
-  if (!supportsDialog){
-    // Fallback: quick confirm/prompt path
-    forceBtn.onclick = ()=>{
-      if (state.bookmarks >= 10 && confirm('Spend 10 bookmarks to force a delivery?')){
-        state.bookmarks -= 10; doForceDelivery();
-      } else {
-        openSudokuFallback();
-      }
-      save(); render();
-    };
-    return;
-  }
-
-  const dialog = document.getElementById('forceDialog');
-  const closeBtn = document.getElementById('forceClose');
-  const payBtn = document.getElementById('payBookmarks');
-  const sudokuBtn = document.getElementById('playSudoku');
-
-  forceBtn.onclick = ()=> dialog.showModal();
-  if (closeBtn) closeBtn.onclick = ()=> dialog.close();
-  if (payBtn) payBtn.onclick = ()=>{
-    if (state.bookmarks >= 10){
-      state.bookmarks -= 10;
-      doForceDelivery();
-      dialog.close();
-      save(); render();
+  const handler = ()=>{
+    if (supportsDialog){
+      const dialog = document.getElementById('forceDialog');
+      const closeBtn = document.getElementById('forceClose');
+      const payBtn = document.getElementById('payBookmarks');
+      const mathBtn = document.getElementById('playMath');
+      dialog.showModal();
+      if (closeBtn) closeBtn.onclick = ()=> dialog.close();
+      if (payBtn) payBtn.onclick = ()=>{
+        if (state.bookmarks >= 10){
+          state.bookmarks -= 10; doForceDelivery(); dialog.close(); save(); render();
+        } else showToast('Need 10 📑 bookmarks');
+      };
+      if (mathBtn) mathBtn.onclick = ()=> { dialog.close(); quickMathChallenge(); };
     } else {
-      alert('Not enough bookmarks (need 10). Try Sudoku!');
+      // Fallback path
+      if (state.bookmarks >= 10 && confirm('Spend 10 bookmarks to force a delivery?')){
+        state.bookmarks -= 10; doForceDelivery(); save(); render();
+      } else {
+        quickMathChallenge();
+      }
     }
   };
-  if (sudokuBtn) sudokuBtn.onclick = ()=>{
-    dialog.close();
-    openSudoku();
-  };
+  forceBtn.onclick = handler;
 }
 
 function doForceDelivery(){
@@ -312,93 +351,29 @@ function doForceDelivery(){
     grantBookmarksFor(b);
     state.inventory = state.inventory.slice(0, 500);
   }
+  showToast('Delivery forced!');
   save(); render();
 }
 
-// Minimal 4×4 Sudoku (valid Latin solution)
-const SUDOKU = {
-  puzzle: [
-    [0, 0, 3, 4],
-    [3, 4, 0, 0],
-    [0, 0, 4, 2],
-    [2, 1, 0, 0],
-  ],
-  solution: [
-    [1, 2, 3, 4],
-    [3, 4, 1, 2],
-    [4, 3, 2, 1],
-    [2, 1, 4, 3],
-  ]
-};
+// ---- QUICK MATH (replaces sudoku) ----
+// Commented out sudoku code intentionally.
+// function openSudoku(){ ... }
 
-function openSudoku(){
-  const d = document.getElementById('sudokuDialog');
-  if (!supportsDialog || !d) return openSudokuFallback();
-
-  const grid = document.getElementById('sudokuGrid');
-  grid.innerHTML = '';
-  for (let r=0;r<4;r++){
-    for (let c=0;c<4;c++){
-      const cell = document.createElement('input');
-      cell.maxLength = 1;
-      const val = SUDOKU.puzzle[r][c];
-      if (val){ cell.value = String(val); cell.disabled = true; }
-      grid.appendChild(cell);
-    }
+function quickMathChallenge(){
+  // random easy + or × with small numbers
+  const a = 1 + Math.floor(Math.random()*9);
+  const b = 1 + Math.floor(Math.random()*9);
+  const op = Math.random() < 0.6 ? '+' : '×';
+  const correct = op === '+' ? (a+b) : (a*b);
+  const answer = prompt(`Quick Math: ${a} ${op} ${b} = ?`);
+  if (answer !== null && Number(answer) === correct){
+    doForceDelivery();
+  } else {
+    showToast('Try again!');
   }
-  const msg = document.getElementById('sudokuMsg'); if (msg) msg.textContent = '';
-  d.showModal();
-
-  const cancel = document.getElementById('cancelSudoku');
-  const check = document.getElementById('checkSudoku');
-  if (cancel) cancel.onclick = ()=> d.close();
-  if (check) check.onclick = ()=>{
-    const cells = grid.querySelectorAll('input');
-    const user = [[],[],[],[]];
-    let k = 0;
-    for (let r=0;r<4;r++) for (let c=0;c<4;c++) user[r][c] = Number(cells[k++].value || 0);
-    if (isSolved4x4(user, SUDOKU.solution)){
-      if (msg) msg.textContent = 'Great job! Delivery incoming.';
-      setTimeout(()=>{ d.close(); doForceDelivery(); }, 400);
-    } else {
-      if (msg) msg.textContent = 'Not quite right yet. Try again!';
-    }
-  };
-}
-function openSudokuFallback(){
-  const ans = prompt('Mini Sudoku fallback: Enter the sum of 1+2+3+4 to prove your puzzle prowess 🙂');
-  if (ans && Number(ans) === 10){ doForceDelivery(); }
-  else alert('Close! Try Force Delivery again.');
-}
-function isSolved4x4(user, sol){
-  for (let r=0;r<4;r++) for (let c=0;c<4;c++) if (user[r][c] !== sol[r][c]) return false;
-  return true;
 }
 
-// Share
-async function shareMyLibrary(){
-  const lib = encodeInventory(state.inventory);
-  const url = new URL(location.href);
-  url.searchParams.set('lib', lib);
-  const shareURL = url.toString();
-  if (navigator.share){
-    try { await navigator.share({ title: 'My Cozy Library', text: 'Check out my library!', url: shareURL }); return; } catch {}
-  }
-  try { await navigator.clipboard.writeText(shareURL); alert('Link copied!'); } catch { prompt('Copy this link:', shareURL); }
-}
-
-// Install
-function setupInstall(){
-  let deferred = null;
-  window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferred = e; });
-  const btn = document.getElementById('installBtn');
-  if (btn) btn.onclick = ()=>{
-    if (deferred){ deferred.prompt(); deferred = null; }
-    else alert('Tip: Install works best when hosted on HTTPS. iOS: Share → Add to Home Screen.');
-  };
-}
-
-// Theme
+// Theme & events
 function applyTheme(){
   const root = document.documentElement;
   if (state.theme === 'dark') { root.classList.add('dark'); root.classList.remove('light'); }
@@ -417,11 +392,8 @@ function setupThemeToggle(){
   };
   btn.textContent = (state.theme==='dark'?'🌙':state.theme==='light'?'🌞':'☕');
 }
-
-// Events
 function getActiveEvent(date = new Date()){
-  const m = date.getMonth(); // 0-11
-  const d = date.getDate();
+  const m = date.getMonth(), d = date.getDate();
   for (const e of EVENTS){
     if (e.exact){ if (m===e.exact.m && d===e.exact.d) return e; continue; }
     if (e.exactFn && e.exactFn(date)) return e;
@@ -437,7 +409,7 @@ function getActiveEvent(date = new Date()){
 function isFirstFriday(date, monthIndex){
   const y = date.getFullYear();
   const first = new Date(y, monthIndex, 1);
-  const day = first.getDay();
+  const day = first.getDay(); // 0..6
   const offset = (5 - day + 7) % 7; // Friday=5
   const firstFriday = 1 + offset;
   return date.getMonth()===monthIndex && date.getDate()===firstFriday;
@@ -466,7 +438,9 @@ function init(){
   const q = document.getElementById('query');
   if (q) q.oninput = (e)=>{ state.query = e.target.value; render(); };
 
-  // SW registration (https only)
+  // refresh the “Happening Now” banner each minute
+  setInterval(()=> render(), 60_000);
+
   if (location.protocol.startsWith('http') && 'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
