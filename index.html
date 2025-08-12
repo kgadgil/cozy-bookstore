@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="auto">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,7 +19,7 @@
     </div>
   </header>
 
-  <!-- NEW: Happening Now banner -->
+  <!-- Happening Now banner (hidden while events disabled) -->
   <div id="nowBanner" class="now-banner" style="display:none"></div>
 
   <main>
@@ -40,7 +40,7 @@
         <div class="shelf"><div class="spines" id="shelf1"></div></div>
         <div class="shelf"><div class="spines" id="shelf2"></div></div>
       </div>
-      <p id="emptyMsg" class="muted" style="display:none">No books match your filters yet. A delivery will arrive soon ✨</p>
+      <p id="emptyMsg" class="muted" style="display:none">No books match your filters yet. A bookdrop will arrive soon ✨</p>
     </section>
 
     <section class="card">
@@ -67,12 +67,12 @@
     <section class="card">
       <div class="card-head"><h2>How it works</h2></div>
       <ul class="muted">
-        <li>New books arrive automatically every <b id="effectiveInterval"></b> seconds (faster with boosts).</li>
+        <li>New <b>bookdrops</b> arrive automatically every <b id="effectiveInterval"></b> seconds (faster with boosts).</li>
         <li>Close the tab and come back later — you’ll get <b>offline catch-up</b>.</li>
-        <li>Spend <b>bookmarks</b> on <b>upgrades</b> or use them to <b>Force Delivery</b> (10 bookmarks) — or solve a quick math problem.</li>
+        <li>Spend <b>bookmarks</b> on <b>upgrades</b> or use them to <b>Force Bookdrop</b> (10 bookmarks) — or answer a quick math prompt.</li>
       </ul>
       <div class="actions-row">
-        <button id="forceBtn" class="button">⚡ Force Delivery</button>
+        <button id="forceBtn" class="button">⚡ Force Bookdrop</button>
         <button id="resetBtn" class="ghost">Reset</button>
       </div>
     </section>
@@ -81,18 +81,39 @@
       <div class="card-head"><h2>Room Upgrades</h2></div>
       <ul class="upgrade-list">
         <li>
-          <div><b>Reading Nook</b> — cozy chair & candle. <span class="muted">Speeds deliveries by 5%.</span></div>
-          <button id="upgradeNook" class="button" data-cost="50">Buy (50 📑)</button>
+          <div><b>Reading Nook</b> — cozy chair & candle. <span class="muted">Speeds bookdrops by 5%.</span></div>
+          <button id="upgradeNook" class="button">Buy (50 📑)</button>
         </li>
         <li>
           <div><b>Rare Vault</b> — special shelf for rarities. <span class="muted">+5% rare chance.</span></div>
-          <button id="upgradeVault" class="button" data-cost="80">Buy (80 📑)</button>
+          <button id="upgradeVault" class="button">Buy (80 📑)</button>
         </li>
         <li>
-          <div><b>Scout Boots</b> — your scout walks faster. <span class="muted">Speeds deliveries by 10%.</span></div>
-          <button id="upgradeBoots" class="button" data-cost="120">Buy (120 📑)</button>
+          <div><b>Scout Boots</b> — your scout walks faster. <span class="muted">Speeds bookdrops by 10%.</span></div>
+          <button id="upgradeBoots" class="button">Buy (120 📑)</button>
         </li>
       </ul>
+    </section>
+
+    <!-- Settings -->
+    <section class="card">
+      <div class="card-head"><h2>Settings</h2></div>
+      <div class="settings">
+        <label class="switch">
+          <input type="checkbox" id="uniqueToggle">
+          <span class="slider"></span>
+        </label>
+        <div>
+          <div><b>Unique-only collection</b></div>
+          <div class="muted small">When on, duplicates are auto-converted into bookmarks. Turn off to allow duplicates.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Activity Log -->
+    <section class="card">
+      <div class="card-head"><h2>Activity Log</h2></div>
+      <ul id="logList" class="log-list"></ul>
     </section>
   </main>
 
@@ -100,22 +121,42 @@
     <span id="stats"></span>
   </footer>
 
-  <!-- Force Delivery Modal (kept for rich UI if browser supports <dialog>) -->
+  <!-- Force Bookdrop Modal (used only if <dialog> is supported) -->
   <dialog id="forceDialog">
     <div class="dialog-content">
-      <h3>Force Delivery</h3>
-      <p class="muted">Choose how to unlock a quick delivery:</p>
+      <h3>Force Bookdrop</h3>
+      <p class="muted">Choose how to unlock a quick bookdrop:</p>
       <div class="actions-row">
         <button id="payBookmarks" class="button">Pay 10 📑</button>
-        <button id="playMath" class="button">Solve Quick Math</button>
+        <button id="playMath" class="button">Answer Quick Math</button>
         <button id="forceClose" class="ghost">Cancel</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Toast host -->
+  <!-- Confetti layer + Toast host -->
+  <div id="confettiHost" class="confetti-host" aria-hidden="true"></div>
   <div id="toastHost" class="toasts" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="app.js"></script>
+  <!-- Runtime config -->
+  <script>
+    // Flip ENV to 'prod' when you deploy
+    window.__CONFIG__ = {
+      ENV: 'dev',                       // 'dev' | 'prod'
+      USE_EVENTS: false,                // events disabled for now
+      ENABLE_TESTS: new URL(location.href).searchParams.get('test') === '1',
+      CATALOG_ENDPOINT: null            // set to URL later to use remote provider
+    };
+  </script>
+
+  <!-- Conditionally load tests in dev or with ?test=1 -->
+  <script type="module">
+    if (window.__CONFIG__.ENV === 'dev' || window.__CONFIG__.ENABLE_TESTS) {
+      import('./tests.js');
+    }
+  </script>
+
+  <!-- App (module) -->
+  <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+{"v":1,"id":"bowie-0001","title":"The Stranger","authors":["Albert Camus"],"rarity":"uncommon","tags":["bowie"],"seasonalTags":[],"boost":0,"sources":["curated:bowie"],"cover":"","notes":"Sun, sea, unsettling questions."}
+{"v":1,"id":"bowie-0002","title":"Billy Liar","authors":["Keith Waterhouse"],"rarity":"common","tags":["bowie"],"seasonalTags":[],"boost":0,"sources":["curated:bowie"],"cover":"","notes":"Daydreamer’s delight."}
+{"v":1,"id":"lore-0001","title":"The Lantern Keeper’s Almanac","authors":[],"rarity":"legendary","tags":["lore"],"seasonalTags":[],"boost":10,"sources":["internal:lore"],"cover":"","notes":"A luminous, lore-bound tome."}
+{"v":1,"id":"misc-0001","title":"Pocket Field Guide to Clouds","authors":[],"rarity":"uncommon","tags":["whimsy"],"seasonalTags":[],"boost":0,"sources":["curated"],"cover":"","notes":"Sketched cirrus and whispered weather."}
+{"v":1,"id":"season-0001","title":"A Clockwork Orange (Seasonal Edition)","authors":["Anthony Burgess"],"rarity":"seasonal","tags":["seasonal"],"seasonalTags":["spooky"],"boost":3,"sources":["curated"],"cover":"","notes":"Limited run with eerie endpapers."}
+{"v":1,"id":"rare-0001","title":"The Master and Margarita","authors":["Mikhail Bulgakov"],"rarity":"rare","tags":["classic"],"seasonalTags":[],"boost":5,"sources":["curated"],"cover":"","notes":"The devil visits Moscow; chaos ensues."}
